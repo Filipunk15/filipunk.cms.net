@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- macOS vytváří na exFAT discích soubory ._*, které nesmí do buildu -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/._*;**/.DS_Store</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

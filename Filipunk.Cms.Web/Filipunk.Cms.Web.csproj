@@ -1,0 +1,62 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>filipunk-cms</UserSecretsId>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.7" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.7" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.7" />
+    <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Filipunk.Cms.Application\Filipunk.Cms.Application.csproj" />
+    <ProjectReference Include="..\Filipunk.Cms.Domain\Filipunk.Cms.Domain.csproj" />
+    <ProjectReference Include="..\Filipunk.Cms.Infrastructure\Filipunk.Cms.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="wwwroot\files\" />
+  </ItemGroup>
+
+  <!-- ================= Build klientských assetů ================= -->
+  <!-- Nahrazuje dřívější CDN skripty (Tailwind, highlight.js). Vyžaduje Node.js/npm.
+       Vypnout lze pomocí -p:BuildClientAssets=false. -->
+  <PropertyGroup>
+    <BuildClientAssets Condition="'$(BuildClientAssets)' == ''">true</BuildClientAssets>
+    <!-- Rider/VS spuštěné z Docku nevidí Node.js z nvm (nvm nastavuje PATH jen v terminálu), proto ho tu načteme. -->
+    <FindNpm Condition="!$([MSBuild]::IsOSPlatform('Windows'))">command -v npm >/dev/null || { [ -s "$HOME/.nvm/nvm.sh" ] %26%26 . "$HOME/.nvm/nvm.sh"; }; </FindNpm>
+  </PropertyGroup>
+
+  <Target Name="NpmInstall"
+          Condition="'$(BuildClientAssets)' == 'true'"
+          BeforeTargets="BuildClientAssets"
+          Inputs="package.json;package-lock.json"
+          Outputs="node_modules\.package-lock.json">
+    <Message Importance="high" Text="Filipunk.Cms.Web: npm install (Tailwind + highlight.js)…" />
+    <Exec Command="$(FindNpm)npm install --no-audit --no-fund" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <!-- Generuje wwwroot/app.css (Tailwind) + kopíruje highlight.js z node_modules.
+       ZÁMĚRNĚ bez Inputs/Outputs – běží při každém buildu/publishi. `npm run build`
+       je ~1-2 s a inkrementální kontrola tu dřív způsobovala, že se do publishe
+       dostal zastaralý app.css (soubor měl novější časové razítko než vstupy).
+       Musí proběhnout dřív, než se posbírají a zkomprimují static web assets. -->
+  <Target Name="BuildClientAssets"
+          Condition="'$(BuildClientAssets)' == 'true'"
+          BeforeTargets="ResolveStaticWebAssetsInputs;BeforeBuild;BeforeCompile">
+    <Message Importance="high" Text="Filipunk.Cms.Web: build Tailwind CSS + kopírování klientských assetů" />
+    <Exec Command="$(FindNpm)npm run build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+</Project>

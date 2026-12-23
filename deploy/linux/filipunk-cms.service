@@ -1,0 +1,24 @@
+[Unit]
+Description=Filipunk.Cms.Web (ASP.NET Core / Blazor Server)
+After=network.target
+
+[Service]
+WorkingDirectory=/var/www/filipunk-cms
+ExecStart=/usr/bin/dotnet /var/www/filipunk-cms/Filipunk.Cms.Web.dll
+EnvironmentFile=/etc/filipunk-cms.env
+User=www-data
+Group=www-data
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=30
+SyslogIdentifier=filipunk-cms
+
+# Základní zpevnění – aplikace smí psát jen do /var/www/filipunk-cms a /var/lib/filipunk-cms
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

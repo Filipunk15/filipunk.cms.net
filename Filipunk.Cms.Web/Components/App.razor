@@ -1,0 +1,102 @@
+﻿<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="@BaseHref" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    @* Písma i ikony se servírují z vlastní domény (žádný Google Fonts / FontAwesome kit). *@
+    <link rel="preload" as="font" type="font/woff2" href="/lib/fonts/inter-latin-wght-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/lib/fonts/space-mono-latin-400-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/lib/fonts/space-mono-latin-700-normal.woff2" crossorigin />
+    <link rel="stylesheet" href="/lib/fontawesome/css/all.min.css" />
+    <link rel="canonical" href="@CanonicalUrl" />
+    @if (!HasLocalizedSlug)
+    {
+        <link rel="alternate" hreflang="cs" href="@AltUrl("cs")" />
+        <link rel="alternate" hreflang="en" href="@AltUrl("en")" />
+        <link rel="alternate" hreflang="x-default" href="@AltUrl("cs")" />
+    }
+    <meta property="og:url" content="@CanonicalUrl" />
+    <meta property="og:site_name" content="@Site.Name" />
+    <meta property="og:locale" content="@(IsEn ? "en_US" : "cs_CZ")" />
+    @* Výchozí náhled pro sdílení – úplná URL (relativní adresu sítě nenačtou).
+       Detail článku/projektu si og:image dodává sám. Pro plnou podporu Facebooku/X nahraď za PNG 1200×630. *@
+    @if (!HasLocalizedSlug)
+    {
+        <meta property="og:image" content="@DefaultOgImage" />
+    }
+    <meta name="twitter:card" content="summary_large_image" />
+    <ImportMap />
+    <HeadOutlet @rendermode="PageRenderMode" />
+</head>
+
+<body>
+    <div id="read-progress"></div>
+    <Routes @rendermode="PageRenderMode" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="./app.js"></script>
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private IComponentRenderMode? PageRenderMode =>
+        HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;
+
+    private bool IsEn => HttpContext.Request.PathBase.Value?.TrimEnd('/').EndsWith("/en", StringComparison.OrdinalIgnoreCase) == true;
+
+    // Prefix pro <base>: "/" (cs) nebo "/en/" (en). PathBase je "/en" (nebo prázdné).
+    private string BaseHref
+    {
+        get
+        {
+            var pb = HttpContext.Request.PathBase.Value?.Trim('/') ?? "";
+            return pb.Length == 0 ? "/" : $"/{pb}/";
+        }
+    }
+
+    // Cesta bez jazykového prefixu (Path je už bez /en díky middleware).
+    private string PathWithoutPrefix
+    {
+        get
+        {
+            var p = HttpContext.Request.Path.HasValue ? HttpContext.Request.Path.Value!.TrimEnd('/') : "";
+            return p;
+        }
+    }
+
+    /// <summary>Kanonická URL = schéma + host + PathBase + cesta (bez query).</summary>
+    private string CanonicalUrl
+        => $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}{PathWithoutPrefix}";
+
+    /// <summary>
+    /// Detailní stránky článku/projektu mají lokalizovaný slug – hreflang si emitují samy
+    /// přes &lt;HeadContent&gt; s přesnou alternativní URL.
+    /// </summary>
+    private bool HasLocalizedSlug
+    {
+        get
+        {
+            var segs = PathWithoutPrefix.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            return segs.Length >= 2 && segs[0] is "posts" or "project";
+        }
+    }
+
+    private string DefaultOgImage
+        => $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}/og-image.svg";
+
+    /// <summary>Alternativní URL pro daný jazyk (stejná cesta, prohozený prefix).</summary>
+    private string AltUrl(string culture)
+    {
+        var prefix = culture == "en" ? "/en" : "";
+        return $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{prefix}{PathWithoutPrefix}";
+    }
+}

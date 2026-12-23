@@ -1,0 +1,13 @@
+<Solution>
+  <Project Path="Filipunk.Cms.Application/Filipunk.Cms.Application.csproj">
+    <BuildDependency Project="Filipunk.Cms.Domain/Filipunk.Cms.Domain.csproj" />
+  </Project>
+  <Project Path="Filipunk.Cms.Domain/Filipunk.Cms.Domain.csproj" />
+  <Project Path="Filipunk.Cms.Infrastructure/Filipunk.Cms.Infrastructure.csproj">
+    <BuildDependency Project="Filipunk.Cms.Application/Filipunk.Cms.Application.csproj" />
+  </Project>
+  <Project Path="Filipunk.Cms.Web/Filipunk.Cms.Web.csproj">
+    <BuildDependency Project="Filipunk.Cms.Application/Filipunk.Cms.Application.csproj" />
+    <BuildDependency Project="Filipunk.Cms.Infrastructure/Filipunk.Cms.Infrastructure.csproj" />
+  </Project>
+</Solution>

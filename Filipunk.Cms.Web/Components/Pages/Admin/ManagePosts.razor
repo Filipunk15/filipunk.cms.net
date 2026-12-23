@@ -1,0 +1,64 @@
+﻿@page "/admin/posts"
+@attribute [Authorize(Roles = "Admin")]
+@using Filipunk.Cms.Application.Contracts
+@using Filipunk.Cms.Application.Models
+@using Microsoft.AspNetCore.Authorization
+@inject IBlogPostService BlogPostService
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> L
+
+<PageTitle>@L["Admin_Posts_Title"]</PageTitle>
+
+<div class="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+    <div class="flex items-end justify-between mb-12">
+        <div>
+            <h1 class="font-mono text-3xl font-bold text-white">@L["Admin_Posts_Title"]</h1>
+        </div>
+        <a href="admin/posts/new"
+               class="rounded font-mono text-sm px-6 py-3 bg-blue-600/20 text-blue-500 border border-blue-600/40 hover:bg-blue-600/30 transition">
+            @L["Admin_Dash_NewPost"]
+        </a>
+    </div>
+
+    <div class="flex flex-col divide-y divide-gray-800">
+        @foreach (var post in _posts)
+        {
+            <div class="flex items-center justify-between gap-6 py-5">
+                <div>
+                    <div class="flex items-center gap-3 mb-1">
+                        <span class="font-mono text-xs @(post.IsPublished ? "text-blue-500" : "text-gray-400")">
+                            @(post.IsPublished ? L["Common_Published"] : L["Common_Draft"])
+                        </span>
+                        <span class="text-xs text-gray-400">@post.CategoryName</span>
+                    </div>
+                    <h3 class="font-mono text-sm font-bold text-white">@post.Title</h3>
+                </div>
+                <div class="flex gap-3">
+                    <a href="admin/posts/edit/@post.Id"
+                           class="font-mono text-xs px-3 py-1.5 border border-gray-700 text-gray-400 hover:border-blue-600/50 hover:text-blue-500 transition rounded">
+                        @L["Common_Edit"]
+                    </a>
+                    <button type="button" @onclick="() => DeletePost(post.Id)"
+                            class="font-mono text-xs px-3 py-1.5 border border-gray-700 text-gray-400 hover:border-red-500/50 hover:text-red-400 transition rounded">
+                        @L["Common_Delete"]
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<BlogPostViewModel> _posts = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _posts = await BlogPostService.GetAllPostsAsync();
+    }
+
+    private async Task DeletePost(Guid id)
+    {
+        await BlogPostService.DeletePostAsync(id);
+        _posts = await BlogPostService.GetAllPostsAsync();
+    }
+}

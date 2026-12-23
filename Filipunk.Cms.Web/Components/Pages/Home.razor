@@ -1,0 +1,261 @@
+@page "/"
+@using Filipunk.Cms.Application.Contracts
+@using Filipunk.Cms.Application.Models
+@using Filipunk.Cms.Domain.Entities
+@inject IBlogPostService BlogPostService
+@inject IProjectService ProjectService
+@inject ISiteSettingsService SiteSettingsService
+@inject IStringLocalizer<SharedResource> L
+@inject NavigationManager Navigation
+
+<PageTitle>@Site.Name</PageTitle>
+
+<HeadContent>
+    <meta name="description" content="@Site.Description" />
+    <meta property="og:title" content="@Site.Name" />
+    <meta property="og:description" content="@Site.Description" />
+    <meta property="og:type" content="website" />
+    @* Strukturovaná data pro vyhledávače (schema.org) *@
+    @((MarkupString)$"<script type=\"application/ld+json\">{StructuredData}</script>")
+</HeadContent>
+
+<!-- HERO -->
+<section class="bg-gray-950 border-b border-gray-800">
+    <div class="mx-auto max-w-7xl px-6 py-32 lg:px-8">
+        <div class="max-w-3xl">
+            <div class="mb-6 flex flex-wrap items-center gap-3">
+                @if (_availability is not null)
+                {
+                    <span class="inline-flex items-center gap-2 rounded-sm px-3 py-1 font-mono text-xs @_availability.TextClass" style="font-size: 18px;">
+                        <span class="relative flex h-2 w-2">
+                            @if (_availability.ShowPulse)
+                            {
+                                <span class="absolute inline-flex h-full w-full animate-ping rounded-full @_availability.DotClass opacity-75"></span>
+                            }
+                            <span class="relative inline-flex h-2 w-2 rounded-full @_availability.DotClass" style="font-size: 18px;"></span>
+                        </span>
+                        @AvailabilityLabel(_availability.Status)
+                    </span>
+                }
+            </div>
+            @if (_availability?.Note is { Length: > 0 } note)
+            {
+                <p class="mb-6 -mt-2 font-mono text-xs text-gray-400">@note</p>
+            }
+            <h1 class="font-mono text-5xl font-bold leading-tight tracking-tight text-white lg:text-7xl mb-6">
+                @Site.Name
+            </h1>
+            @if (!string.IsNullOrWhiteSpace(Site.Description))
+            {
+                <p class="text-lg text-gray-400 leading-relaxed max-w-xl mb-10">
+                    @Site.Description
+                </p>
+            }
+            <div class="flex flex-wrap gap-4">
+                <a href="#projects" class="rounded font-mono text-sm font-bold px-7 py-3 bg-blue-600/20 text-blue-500 border border-blue-600/40 hover:bg-blue-600/30 transition">
+                    @L["Hero_CtaProjects"]
+                </a>
+                <a href="#kontakt" class="rounded font-mono text-sm px-7 py-3 border border-gray-700 text-gray-300 hover:border-gray-500 transition">
+                    @L["Hero_CtaContact"]
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- PROJEKTY -->
+<section id="projects" class="bg-gray-900 border-b border-gray-800 scroll-mt-16">
+    <div class="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+        <div class="flex items-end justify-between mb-12">
+            <h2 class="inline-block rounded-sm px-3 py-1 font-mono text-xs text-blue-500 tracking-widest uppercase">
+                @L["Home_Section_Projects"]
+            </h2>
+            <div class="flex items-center gap-3">
+                @if (_isAdmin)
+                {
+                    <a href="admin/projects/new" class="font-mono text-xs px-3 py-1.5 bg-blue-600/20 text-blue-500 border border-blue-600/40 rounded hover:bg-blue-600/30 transition">
+                        @L["Home_AddProject"]
+                    </a>
+                }
+                @if (_projects.Count() >= maxProjects)
+                {
+                    <a href="projects" class="font-mono text-xs text-blue-500 hover:text-blue-400 transition">@L["Common_AllProjects"]</a>
+                }
+            </div>
+        </div>
+        <div class="grid gap-6 sm:grid-cols-2">
+                @foreach (var p in _projects)
+                {
+                    <a href="project/@p.Slug" class="rounded-lg border border-gray-700 bg-gray-950 p-8 hover:border-blue-600/50 transition cursor-pointer group block">
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="font-mono text-xs">
+                                    <span class="text-blue-500">@p.YearDisplay</span>
+                                    @if (p.IsFeatured)
+                                    {
+                                        <span class="ml-2 text-amber-400">★</span>
+                                    }
+                                </span>
+                                <div class="flex items-center gap-2">
+                                @if (_isAdmin)
+                                {
+                                    <a href="admin/projects/edit/@p.Id" @onclick:stopPropagation="true"
+                                       aria-label="@L["Home_EditProjectAria", p.Title]"
+                                       class="font-mono text-xs px-2 py-0.5 border border-gray-700 text-gray-400 hover:border-blue-600/50 hover:text-blue-500 transition rounded">
+                                        <span aria-hidden="true">✎</span>
+                                    </a>
+                                }
+            <span class="font-mono text-xs text-gray-400 group-hover:text-blue-500 transition">@L["Common_Detail"] <span aria-hidden="true">↗</span></span>
+        </div>
+    </div>
+                        <h3 class="font-mono text-base font-bold text-white mb-3">@p.Title</h3>
+                        <p class="text-sm text-gray-400 leading-relaxed mb-5">@p.Description</p>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach (var tag in p.Tags)
+                            {
+                                <span class="font-mono text-xs px-3 py-1 rounded-sm bg-gray-800 text-gray-400 border border-gray-700">@tag</span>
+                            }
+                        </div>
+                    </a>
+                }
+        </div>
+    </div>
+</section>
+
+
+<!-- BLOG -->
+<section id="blog" class="bg-gray-950 border-b border-gray-800 scroll-mt-16">
+    <div class="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+        <div class="flex items-end justify-between mb-12">
+            <h2 class="inline-block rounded-sm px-3 py-1 font-mono text-xs text-blue-500 tracking-widest uppercase">
+                @L["Home_Section_Blog"]
+            </h2>
+            <div class="flex items-center gap-3">
+                @if (_isAdmin)
+                {
+                    <a href="admin/posts/new" class="font-mono text-xs px-3 py-1.5 bg-blue-600/20 text-blue-500 border border-blue-600/40 rounded hover:bg-blue-600/30 transition">
+                        @L["Home_NewArticle"]
+                    </a>
+                }
+                @if (_recentPosts.Count > 0){
+                    <a href="posts" class="font-mono text-xs text-blue-500 hover:text-blue-400 transition">@L["Common_AllPosts"]</a>
+                }
+            </div>
+        </div>
+        <div class="flex flex-col divide-y divide-gray-800">
+            @if (_recentPosts.Count > 0)
+            {
+                @foreach (var post in _recentPosts)
+                {
+                    <a href="posts/@post.Slug" class="group flex items-center justify-between gap-6 py-6 hover:pl-4 transition-all">
+                        <div>
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="font-mono text-xs text-blue-500 bg-blue-600/10 px-2 py-0.5 rounded-sm">@post.CategoryName</span>
+                                <span class="text-xs text-gray-400">@post.PublishedAtDisplay</span>
+                            </div>
+                            <h3 class="font-mono text-sm font-bold text-white group-hover:text-blue-500 transition">@post.Title</h3>
+                        </div>
+                        <span class="text-xs text-gray-400 whitespace-nowrap">@post.ReadingTime @L["Common_Reading"]</span>
+                    </a>
+                }
+            }
+            else
+            {
+                <p class="text-gray-400 text-sm py-6">@L["Home_NoPosts"]</p>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- KONTAKT -->
+<section id="kontakt" class="bg-gray-900 scroll-mt-16">
+    <div class="mx-auto max-w-3xl px-6 py-20 lg:px-8">
+        <h2 class="inline-block mb-4 rounded-sm px-3 py-1 font-mono text-xs text-blue-500 tracking-widest uppercase">
+            @L["Contact_Eyebrow"]
+        </h2>
+        <p class="text-gray-400 text-sm leading-relaxed mb-8">
+            @L["Contact_Intro"]
+        </p>
+
+        <ContactForm />
+
+        <div class="grid gap-4 sm:grid-cols-2 mt-8">
+            @if (!string.IsNullOrWhiteSpace(Site.ContactEmail))
+            {
+                <a href="@($"mailto:{Site.ContactEmail}")"
+                   class="flex items-center gap-5 rounded-lg border border-gray-700 bg-gray-950 px-6 py-5 hover:border-blue-600/50 transition group">
+                    <span class="text-gray-400 group-hover:text-blue-500 transition font-mono text-lg"><i class="fa-solid fa-at" aria-hidden="true"></i></span>
+                    <span class="font-mono text-sm font-bold text-white">@Site.ContactEmail</span>
+                    <span class="ml-auto text-gray-700 group-hover:text-blue-500 transition font-mono" aria-hidden="true">↗</span>
+                </a>
+            }
+            @foreach (var link in Site.Links)
+            {
+                <a href="@link.Url" target="_blank" rel="noopener noreferrer"
+                   class="flex items-center gap-5 rounded-lg border border-gray-700 bg-gray-950 px-6 py-5 hover:border-blue-600/50 transition group">
+                    <span class="text-gray-400 group-hover:text-blue-500 transition font-mono text-lg"><i class="@link.Icon" aria-hidden="true"></i></span>
+                    <span class="font-mono text-sm font-bold text-white">@link.Label</span>
+                    <span class="ml-auto text-gray-700 group-hover:text-blue-500 transition font-mono" aria-hidden="true">↗</span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    private string StructuredData
+    {
+        get
+        {
+            var home = Site.RootUrl(Navigation.Uri);
+            var graph = new object[]
+            {
+                new Dictionary<string, object>
+                {
+                    ["@type"] = "WebSite",
+                    ["@id"] = home + "/#website",
+                    ["url"] = home,
+                    ["name"] = Site.Name,
+                    ["description"] = Site.Description,
+                    ["inLanguage"] = new[] { "cs", "en" },
+                },
+            };
+            var doc = new Dictionary<string, object> { ["@context"] = "https://schema.org", ["@graph"] = graph };
+            // znak < escapujeme, aby se obsah nedal předčasně uzavřít přes </script>
+            return System.Text.Json.JsonSerializer.Serialize(doc, new System.Text.Json.JsonSerializerOptions
+            {
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            }).Replace("<", "\\u003C");
+        }
+    }
+
+    private List<BlogPostViewModel> _recentPosts = [];
+    private List<ProjectViewModel> _projects = [];
+    private SiteSettingsViewModel? _availability;
+
+    private int maxProjects = 4;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private bool _isAdmin = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _availability = await SiteSettingsService.GetAsync();
+        _recentPosts = await BlogPostService.GetRecentPostsAsync(3);
+        PagedResult<ProjectViewModel> pagedResult = await ProjectService.GetProjectsAsync(1, maxProjects);
+        _projects = pagedResult.Items;
+
+        if (AuthState != null)
+        {
+            var auth = await AuthState;
+            _isAdmin = auth.User.IsInRole("Admin");
+        }
+    }
+
+    private string AvailabilityLabel(AvailabilityStatus status) => status switch
+    {
+        AvailabilityStatus.Available => L["Avail_Available"].Value,
+        AvailabilityStatus.Busy => L["Avail_Busy"].Value,
+        AvailabilityStatus.Unavailable => L["Avail_Unavailable"].Value,
+        _ => string.Empty,
+    };
+}
